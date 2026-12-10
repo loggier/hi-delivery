@@ -17,6 +17,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { type Rider, type RiderStatus } from "@/types";
+import { RiderLoginAccountCard } from "@/components/admin/rider-login-account-card";
+import { useAuthStore } from "@/store/auth-store";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const statusConfig: Record<RiderStatus, { label: string; variant: "success" | "warning" | "destructive" | "outline", icon: React.ElementType }> = {
@@ -83,6 +85,7 @@ export default function ViewRiderPage() {
   const { data: rider, isLoading, isError } = api.riders.useGetOne(id);
   const { data: zones } = api.zones.useGetAll();
 
+  const isMasterAdmin = useAuthStore((state) => state.user?.role_id === 'role-admin');
   const zoneName = zones?.find(z => z.id === rider?.zone_id)?.name;
 
   if (isLoading) {
@@ -201,6 +204,8 @@ export default function ViewRiderPage() {
 
             </CardContent>
       </Card>
+
+      {isMasterAdmin && <div className="max-w-xl"><RiderLoginAccountCard riderId={rider.id} /></div>}
     </div>
   );
 }

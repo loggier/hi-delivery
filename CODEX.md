@@ -1087,3 +1087,12 @@ Pendiente en base (no aplicado): cambiar el bucket de evidencias a privado y rev
 - Paso 2 (comentado, pendiente): `REVOKE SELECT` de tabla sobre users y riders, y `GRANT SELECT` por columnas. No se aplica hasta que el panel web deje de usar `select('*')` con cliente anon en `src/lib/api.ts` (createApi) y las páginas de usuarios y repartidores. Si no, el panel deja de cargar.
 - Rollback: restaurar UPDATE y SELECT de tabla para anon. Está al final del archivo.
 - Estado: escrita, **no aplicada**. Falta la lista de columnas por information_schema.
+
+## Cuenta de acceso en negocios y repartidores (2026-12-10)
+
+- Componente reutilizable `src/components/admin/login-account-card.tsx` (`LoginAccountCard`): muestra nombre, correo de acceso, teléfono y estado de la cuenta, y permite cambiar la contraseña desde un diálogo (con botón mostrar/ocultar). `OwnerAccountCard` (negocios) y `RiderLoginAccountCard` (repartidores) son envoltorios.
+- Negocios: `GET/PATCH /api/businesses/[id]/owner-account`. Ahora el card aparece también en `/businesses/[id]/edit`, además del detalle.
+- Repartidores: `GET/PATCH /api/riders/[id]/login-account` (nuevo). Lee `riders.user_id` -> `users` (email, status) y `riders.phone_e164`. Si el repartidor no tiene `user_id`, responde 404 y el card muestra "Este repartidor aún no tiene cuenta de acceso". El card aparece en `/riders/[id]` y `/riders/[id]/edit`.
+- Permisos: solo `role-admin` (`requireAdminOperationSession`); PATCH exige mismo origen, body estricto `{password, passwordConfirmation}`, misma regla de contraseña, `hashPassword`, `Cache-Control: no-store`. Nunca se devuelve ni registra la contraseña o su hash.
+- Pruebas: `tests/unit/riders/login-account-route.test.ts`.
+- NO hay migración de base de datos.

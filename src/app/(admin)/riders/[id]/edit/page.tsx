@@ -2,6 +2,8 @@
 
 import { api } from "@/lib/api";
 import { RiderForm } from "../../rider-form";
+import { RiderLoginAccountCard } from "@/components/admin/rider-login-account-card";
+import { useAuthStore } from "@/store/auth-store";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { notFound, useParams } from "next/navigation";
@@ -12,6 +14,8 @@ export default function EditRiderPage() {
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const { data: rider, isLoading, isError } = api.riders.useGetOne(id);
   const { data: zones, isLoading: isLoadingZones } = api.zones.useGetAll({ status: 'ACTIVE' });
+
+  const isMasterAdmin = useAuthStore((state) => state.user?.role_id === 'role-admin');
 
   const isLoadingData = isLoading || isLoadingZones;
 
@@ -41,6 +45,11 @@ export default function EditRiderPage() {
         initialData={rider} 
         zones={zones || []}
       />
+      {isMasterAdmin && rider?.id && (
+        <div className="max-w-xl">
+          <RiderLoginAccountCard riderId={rider.id} />
+        </div>
+      )}
     </div>
   );
 }

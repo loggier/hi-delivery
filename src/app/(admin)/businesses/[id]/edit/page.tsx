@@ -2,6 +2,8 @@
 
 import { api } from "@/lib/api";
 import { BusinessFormWrapper } from "../../business-form";
+import { OwnerAccountCard } from "../owner-account-card";
+import { useAuthStore } from "@/store/auth-store";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { notFound, useParams } from "next/navigation";
@@ -14,6 +16,8 @@ export default function EditBusinessPage() {
   const { data: business, isLoading: isLoadingBusiness, isError } = api.businesses.useGetOne(id);
   const { data: categories, isLoading: isLoadingCategories } = api.business_categories.useGetAll();
   const { data: zones, isLoading: isLoadingZones } = api.zones.useGetAll();
+
+  const isMasterAdmin = useAuthStore((state) => state.user?.role_id === 'role-admin');
 
   const isLoading = isLoadingBusiness || isLoadingCategories || isLoadingZones;
 
@@ -46,11 +50,18 @@ export default function EditBusinessPage() {
             </div>
         </div>
       ) : (
-        <BusinessFormWrapper 
-          initialData={business} 
-          categories={categories || []}
-          zones={zones || []}
-        />
+        <>
+          <BusinessFormWrapper 
+            initialData={business} 
+            categories={categories || []}
+            zones={zones || []}
+          />
+          {isMasterAdmin && business?.id && (
+            <div className="max-w-xl">
+              <OwnerAccountCard businessId={business.id} />
+            </div>
+          )}
+        </>
       )}
     </div>
   );
