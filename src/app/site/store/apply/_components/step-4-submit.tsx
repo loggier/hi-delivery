@@ -5,8 +5,7 @@ import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { z } from 'zod';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Form } from '@/components/ui/form';
 import { submitBusinessSchema } from '@/lib/schemas';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -39,7 +38,6 @@ export function Step4_Submit() {
         owner_ine_front_url: null,
         owner_ine_back_url: null,
         tax_situation_proof_url: null,
-        accepted_terms: false as unknown as true,
     }
   });
 
@@ -60,8 +58,7 @@ export function Step4_Submit() {
                 tax_id: data.tax_id || '',
                 website: data.website || '',
                 instagram: data.instagram || '',
-                accepted_terms: false as unknown as true,
-              };
+                      };
               methods.reset(resetData);
             }
         } catch (error) {
@@ -85,8 +82,6 @@ export function Step4_Submit() {
     try {
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
-         // accepted_terms solo se valida en cliente; la API lo escribiría como columna.
-         if (key === 'accepted_terms') return;
          if (value instanceof FileList && value.length > 0) {
             formData.append(key, value[0]);
         } else if (value instanceof File) {
@@ -182,32 +177,6 @@ export function Step4_Submit() {
                     <li className="flex items-start"><Check className="h-4 w-4 mr-2 mt-0.5 text-primary shrink-0"/>Toda la información es correcta y verídica.</li>
                 </ul>
             </div>
-            <FormField
-              control={methods.control}
-              name="accepted_terms"
-              render={({ field }) => (
-                <FormItem>
-                  <div className="flex flex-row items-start space-x-3 space-y-0">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value === true}
-                        onCheckedChange={(checked) => field.onChange(checked === true)}
-                        onBlur={field.onBlur}
-                        ref={field.ref}
-                        aria-required="true"
-                      />
-                    </FormControl>
-                    <FormLabel className="font-normal leading-snug">
-                      He leído y acepto los{' '}
-                      <Link href="/site/terminos" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-2">
-                        Términos y Condiciones
-                      </Link>
-                    </FormLabel>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
              <div className="flex justify-between">
               <Button type="button" variant="outline" onClick={() => router.push(`/site/store/apply/location?id=${businessId}`)} disabled={isSubmitting}>Anterior</Button>
               <Button type="submit" disabled={isSubmitting}>

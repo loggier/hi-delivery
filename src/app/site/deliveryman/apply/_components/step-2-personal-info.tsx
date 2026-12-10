@@ -1,5 +1,6 @@
 "use client";
 
+import { DocumentsNotice } from '@/app/site/_components/documents-notice';
 import React, { useEffect, useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -152,6 +153,7 @@ export function Step2_PersonalInfo() {
     <FormProvider {...methods}>
       <Form {...methods}>
         <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-8">
+          <DocumentsNotice documents={['INE, frente y reverso', 'Comprobante de domicilio', 'Licencia de conducir, frente y reverso', 'Tarjeta de circulación, frente y reverso', 'Fotos de tu moto (frontal, trasera y ambos lados)', 'Carátula de tu póliza de seguro', 'Foto de perfil']} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormInput name="motherLastName" label="Apellido Materno (Opcional)" placeholder="Ej. García" />
             <FormBirthDatePicker name="birthDate" label="Fecha de Nacimiento" />

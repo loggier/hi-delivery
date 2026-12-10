@@ -5,15 +5,17 @@ import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
-import { businessAccountCreationSchema } from '@/lib/schemas';
+import { businessAccountCreationClientSchema } from '@/lib/schemas';
 import { FormInput } from '@/app/site/apply/_components/form-components';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { Form } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Checkbox } from '@/components/ui/checkbox';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 
-type AccountCreationFormValues = z.infer<typeof businessAccountCreationSchema>;
+type AccountCreationFormValues = z.infer<typeof businessAccountCreationClientSchema>;
 
 export function Step1_AccountCreation() {
   const router = useRouter();
@@ -21,12 +23,13 @@ export function Step1_AccountCreation() {
   const createBusinessMutation = api.businesses.useCreateWithFormData();
 
   const methods = useForm<AccountCreationFormValues>({
-    resolver: zodResolver(businessAccountCreationSchema),
+    resolver: zodResolver(businessAccountCreationClientSchema),
     defaultValues: {
       owner_name: '',
       email: '',
       password: '',
       passwordConfirmation: '',
+      accepted_terms: false as unknown as true, // el esquema exige true; arranca sin marcar
     },
   });
 
@@ -34,7 +37,9 @@ export function Step1_AccountCreation() {
     try {
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
-          formData.append(key, value);
+          // accepted_terms solo se valida en cliente; la API copiaría claves desconocidas.
+          if (key === 'accepted_terms') return;
+          formData.append(key, String(value));
       });
 
       const result = await createBusinessMutation.mutateAsync(formData as any);
@@ -69,6 +74,32 @@ export function Step1_AccountCreation() {
               <FormInput name="passwordConfirmation" label="Confirmar Contraseña" type="password" placeholder="********" />
             </div>
           </div>
+          <FormField
+            control={methods.control}
+            name="accepted_terms"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex flex-row items-start space-x-3 space-y-0">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value === true}
+                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                      aria-required="true"
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal leading-snug">
+                    He leído y acepto los{' '}
+                    <Link href="/site/terminos" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-2">
+                      Términos y Condiciones
+                    </Link>
+                  </FormLabel>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <div className="flex justify-end">
             <Button type="submit" disabled={createBusinessMutation.isPending}>
               {createBusinessMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

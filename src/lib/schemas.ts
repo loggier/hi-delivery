@@ -156,15 +156,30 @@ const optionalNullableUrlSchema = () =>
     z.string().url({ message: "Por favor, ingresa una URL válida." }).optional().or(z.literal("")),
   );
 
-export const businessAccountCreationSchema = z.object({
+const businessAccountCreationBaseSchema = z.object({
   owner_name: z.string().min(2, { message: "Tu nombre completo es requerido." }),
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
   password: z.string().regex(passwordRegex, { message: "La contraseña debe tener al menos 8 caracteres y una mayúscula, un número o un símbolo." }),
   passwordConfirmation: z.string(),
-}).refine(data => data.password === data.passwordConfirmation, {
-    message: "Las contraseñas no coinciden.",
-    path: ["passwordConfirmation"],
 });
+
+const passwordsMatchRefinement = {
+  message: "Las contraseñas no coinciden.",
+  path: ["passwordConfirmation"],
+};
+
+// Esquema del servidor (API de creación de cuenta de negocio).
+export const businessAccountCreationSchema = businessAccountCreationBaseSchema.refine(
+  data => data.password === data.passwordConfirmation,
+  passwordsMatchRefinement,
+);
+
+// Paso 1 del registro de negocio (solo cliente): agrega la aceptación de términos.
+export const businessAccountCreationClientSchema = businessAccountCreationBaseSchema.extend({
+  accepted_terms: z.literal(true, {
+    errorMap: () => ({ message: "Debes aceptar los Términos y Condiciones para crear tu cuenta." }),
+  }),
+}).refine(data => data.password === data.passwordConfirmation, passwordsMatchRefinement);
 
 export const businessInfoSchema = z.object({
   name: z.string().min(2, { message: "El nombre del negocio es requerido." }),
@@ -208,9 +223,6 @@ export const submitBusinessSchema = z.object({
   owner_ine_front_url: imageFileSchema("El frente del INE es requerido.").optional(),
   owner_ine_back_url: imageFileSchema("El reverso del INE es requerido.").optional(),
   tax_situation_proof_url: fileSchema("La constancia de situación fiscal es requerida.").optional(),
-  accepted_terms: z.literal(true, {
-    errorMap: () => ({ message: "Debes aceptar los Términos y Condiciones para enviar tu solicitud." }),
-  }),
 });
 
 
@@ -281,17 +293,26 @@ export const businessSchema = z.object({
 
 
 // Schema for the server-side validation of the initial account creation
-export const riderAccountCreationSchema = z.object({
+const riderAccountCreationBaseSchema = z.object({
     firstName: z.string().min(2, { message: "El nombre es requerido." }),
     lastName: z.string().min(2, { message: "El apellido paterno es requerido." }),
     email: z.string().email({ message: "Por favor, ingresa un email válido." }),
     phoneE164: mxPhoneSchema("El número de WhatsApp es requerido."),
     password: z.string().regex(passwordRegex, { message: "La contraseña debe tener al menos 8 caracteres y una mayúscula, un número o un símbolo." }),
     passwordConfirmation: z.string(),
-}).refine(data => data.password === data.passwordConfirmation, {
-    message: "Las contraseñas no coinciden.",
-    path: ["passwordConfirmation"],
 });
+
+export const riderAccountCreationSchema = riderAccountCreationBaseSchema.refine(
+    data => data.password === data.passwordConfirmation,
+    passwordsMatchRefinement,
+);
+
+// Paso 1 del registro de repartidor (solo cliente): agrega la aceptación de términos.
+export const riderAccountCreationClientSchema = riderAccountCreationBaseSchema.extend({
+  accepted_terms: z.literal(true, {
+    errorMap: () => ({ message: "Debes aceptar los Términos y Condiciones para crear tu cuenta." }),
+  }),
+}).refine(data => data.password === data.passwordConfirmation, passwordsMatchRefinement);
 
 
 // This is the full schema for client-side validation
@@ -349,10 +370,6 @@ export const riderApplicationBaseSchema = z.object({
 // Paso final del registro de repartidores (solo cliente; el servidor no usa este esquema).
 export const submitRiderSchema = riderApplicationBaseSchema.pick({
   avatar1x1Url: true,
-}).extend({
-  accepted_terms: z.literal(true, {
-    errorMap: () => ({ message: "Debes aceptar los Términos y Condiciones para enviar tu solicitud." }),
-  }),
 }).refine((data) => {
   const avatar = data.avatar1x1Url;
   if (typeof avatar === 'string') {

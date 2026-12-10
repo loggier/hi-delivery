@@ -1,5 +1,6 @@
 "use client";
 
+import { DocumentsNotice } from '@/app/site/_components/documents-notice';
 import React, { useEffect, useState, useMemo } from 'react';
 import { useForm, FormProvider, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -162,6 +163,7 @@ export function Step2_BusinessInfo() {
     <FormProvider {...methods}>
       <Form {...methods}>
         <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-8">
+          <DocumentsNotice documents={['Logo, fotos de la fachada y del interior, y menú de tu negocio (opcionales)', 'INE del propietario, frente y reverso (opcional)', 'Constancia de Situación Fiscal (opcional)']} />
           <div className="space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
               <div className="md:col-span-2 space-y-6">

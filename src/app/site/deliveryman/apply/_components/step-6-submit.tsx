@@ -6,9 +6,7 @@ import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { z } from 'zod';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Checkbox } from '@/components/ui/checkbox';
-import Link from 'next/link';
+import { Form } from '@/components/ui/form';
 import { submitRiderSchema } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -37,7 +35,6 @@ export function Step6_Submit() {
     mode: 'onChange',
     defaultValues: {
         avatar1x1Url: null,
-        accepted_terms: false as unknown as true,
     }
   });
 
@@ -69,7 +66,6 @@ export function Step6_Submit() {
     
     try {
       const formData = new FormData();
-      // accepted_terms solo se valida en cliente; no se envía a la API.
       if (data.avatar1x1Url instanceof File) {
         formData.append('avatar1x1Url', data.avatar1x1Url);
       } else if(data.avatar1x1Url instanceof FileList && data.avatar1x1Url.length > 0) {
@@ -127,32 +123,6 @@ export function Step6_Submit() {
                     <li className="flex items-start"><Check className="h-4 w-4 mr-2 mt-0.5 text-primary shrink-0"/>Las fotos y documentos son claros y legibles.</li>
                 </ul>
             </div>
-            <FormField
-              control={methods.control}
-              name="accepted_terms"
-              render={({ field }) => (
-                <FormItem>
-                  <div className="flex flex-row items-start space-x-3 space-y-0">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value === true}
-                        onCheckedChange={(checked) => field.onChange(checked === true)}
-                        onBlur={field.onBlur}
-                        ref={field.ref}
-                        aria-required="true"
-                      />
-                    </FormControl>
-                    <FormLabel className="font-normal leading-snug">
-                      He leído y acepto los{' '}
-                      <Link href="/site/terminos" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-2">
-                        Términos y Condiciones
-                      </Link>
-                    </FormLabel>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
              <div className="flex justify-between">
               <Button type="button" variant="outline" onClick={() => router.back()} disabled={isSubmitting}>
                 Anterior
