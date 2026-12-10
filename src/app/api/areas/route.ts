@@ -4,8 +4,12 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { areaSchema } from '@/lib/schemas';
+import { guardAdminRequest, isGuardResponse } from '@/lib/auth/admin-api-guard';
 
 export async function POST(request: Request) {
+  const guard = await guardAdminRequest(request);
+  if (isGuardResponse(guard)) return guard;
+
   const supabaseAdmin = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY!,

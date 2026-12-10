@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const { requireMock, fromMock, hashMock, sameOriginMock } = vi.hoisted(() => ({
-  requireMock: vi.fn(), fromMock: vi.fn(), hashMock: vi.fn(), sameOriginMock: vi.fn(),
+const { requireMock, fromMock, hashMock, sameOriginMock, afterChangeMock } = vi.hoisted(() => ({
+  requireMock: vi.fn(), fromMock: vi.fn(), hashMock: vi.fn(), sameOriginMock: vi.fn(), afterChangeMock: vi.fn(),
 }));
 
 vi.mock('@/lib/auth/admin-session', () => {
@@ -12,6 +12,10 @@ vi.mock('@/lib/auth/admin-session', () => {
   }
   return { AdminSessionError, requireAdminOperationSession: requireMock };
 });
+vi.mock('@/lib/audit/password-change', () => ({
+  afterAdminPasswordChange: afterChangeMock,
+  passwordUpdateFields: (hash: string) => ({ password: hash, password_changed_at: 'NOW' }),
+}));
 vi.mock('@/lib/auth-utils', () => ({ hashPassword: hashMock }));
 vi.mock('@/lib/security/same-origin', () => ({ isSameOriginRequest: sameOriginMock }));
 vi.mock('@/lib/supabase/admin', () => ({ createSupabaseAdminClient: () => ({ from: fromMock }) }));
@@ -117,7 +121,11 @@ describe('/api/riders/[id]/login-account', () => {
     const res = await PATCH(patch(VALID), ctx());
     expect(res.status).toBe(200);
     expect(hashMock).toHaveBeenCalledWith('Segura123');
-    expect(updateMock).toHaveBeenCalledWith({ password: 'hashed-secret' });
+    expect(updateMock).toHaveBeenCalledWith({ password: 'hashed-secret', password_changed_at: 'NOW' });
+    expect(afterChangeMock).toHaveBeenCalledWith(expect.objectContaining({
+      actor: expect.objectContaining({ id: 'admin' }), targetType: 'rider', targetId: 'rider-1', targetUserId: 'u1',
+    }));
+    expect(JSON.stringify(afterChangeMock.mock.calls)).not.toContain('Segura123');
     expect(updateEq).toHaveBeenCalledWith('id', 'u1');
     const text = JSON.stringify(await res.json());
     expect(text).not.toContain('Segura123');

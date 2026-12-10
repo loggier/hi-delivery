@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { checkRiderTokenFreshness } from '@/lib/rider-token-freshness';
 import { verifyRiderLocationToken } from '@/lib/rider-location-token';
 
 const pointSchema = z.object({
@@ -51,6 +52,13 @@ export async function POST(request: Request) {
     }
 
     const supabaseAdmin = createSupabaseAdminClient();
+    const freshness = await checkRiderTokenFreshness(supabaseAdmin, tokenPayload.riderId, tokenPayload.issuedAt);
+    if (freshness === 'stale') {
+      return NextResponse.json({ message: 'Token de ubicación inválido o expirado.' }, { status: 401 });
+    }
+    if (freshness === 'error') {
+      return NextResponse.json({ message: 'No se pudo validar la sesión.' }, { status: 503 });
+    }
     const { data, error } = await supabaseAdmin.rpc('ingest_rider_location_batch', {
       p_rider_id: tokenPayload.riderId,
       p_batch_id: parsed.data.batch_id,

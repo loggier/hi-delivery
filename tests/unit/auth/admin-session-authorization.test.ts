@@ -155,7 +155,7 @@ describe('requireAdminOperationSession', () => {
       >
     )(untrustedInput);
 
-    expect(user).toEqual({ id: 'db-user', roleId: 'role-admin', status: 'ACTIVE' });
+    expect(user).toMatchObject({ id: 'db-user', roleId: 'role-admin', status: 'ACTIVE' });
     expect(fromMock).toHaveBeenCalledWith('users');
   });
 

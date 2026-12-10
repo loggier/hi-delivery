@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+import { guardAdminRequest, isGuardResponse } from '@/lib/auth/admin-api-guard';
+
 import { sendPushToRiders, sendPushToWebUsers } from '@/lib/push-notifications';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 
@@ -14,6 +16,9 @@ type TestPushPayload = {
 };
 
 export async function POST(request: Request) {
+  const guard = await guardAdminRequest(request);
+  if (isGuardResponse(guard)) return guard;
+
   try {
     const payload = (await request.json()) as TestPushPayload;
     const title = payload.title?.trim();

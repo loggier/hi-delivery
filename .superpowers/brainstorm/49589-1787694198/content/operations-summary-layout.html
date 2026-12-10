@@ -1,0 +1,46 @@
+<style>
+  .ops-shell{background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;padding:14px;min-height:560px;color:#0f172a}
+  .ops-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.ops-head h3{margin:0}.live{font-size:11px;color:#047857;background:#d1fae5;padding:5px 9px;border-radius:999px}
+  .summary{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;margin-bottom:10px}
+  .stat{background:white;border:1px solid #e2e8f0;border-radius:9px;padding:8px 9px;min-height:55px;cursor:pointer}.stat:hover{border-color:#64748b}.stat .n{font-size:20px;font-weight:800;line-height:1}.stat .t{font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin-top:5px}.stat.danger{border-color:#fecaca;background:#fff7f7}.stat.danger .n{color:#dc2626}.stat.warn{border-color:#fde68a;background:#fffdf5}.stat.warn .n{color:#b45309}
+  .filters{display:flex;gap:6px;margin-bottom:10px}.chip{font-size:10px;border:1px solid #cbd5e1;background:white;padding:5px 8px;border-radius:7px}.chip.active{background:#0f172a;color:white}
+  .grid{display:grid;grid-template-columns:1.05fr 1.9fr .9fr;gap:9px;height:380px}.box{background:white;border:1px solid #e2e8f0;border-radius:10px;padding:10px;overflow:hidden}.box-title{font-size:11px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between}.case{border-left:3px solid #ef4444;padding:7px;border-bottom:1px solid #f1f5f9;font-size:9px}.case.amber{border-color:#f59e0b}.case b{display:block;font-size:10px}.case span{color:#64748b}.maparea{position:relative;background:linear-gradient(135deg,#e2e8f0,#f8fafc);overflow:hidden}.road{position:absolute;background:white;height:16px;width:130%;transform:rotate(-18deg);top:45%;left:-15%;box-shadow:0 0 0 1px #cbd5e1}.pin{position:absolute;width:11px;height:11px;border-radius:50%;background:#10b981;border:2px solid white;box-shadow:0 1px 4px #64748b}.pin.red{background:#ef4444}.drawer-row{font-size:9px;padding:7px 0;border-bottom:1px solid #f1f5f9}.action{margin-top:6px;border:1px solid #cbd5e1;border-radius:6px;padding:6px;text-align:center;font-size:9px;font-weight:700}.action.primary{background:#0f172a;color:white}
+  @media(max-width:900px){.summary{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:1fr 1.5fr}.grid .box:last-child{display:none}}
+</style>
+
+<h2>Resumen compacto de operatividad</h2>
+<p class="subtitle">Los números son ejemplo. Cada tarjeta se puede pulsar para filtrar incidencias, mapa y pedidos.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Propuesta: mesa de control combinada</div>
+  <div class="mockup-body">
+    <div class="ops-shell">
+      <div class="ops-head"><h3>Control operativo</h3><span class="live">● En vivo · actualizado ahora</span></div>
+      <div class="summary">
+        <div class="stat"><div class="n">84</div><div class="t">Pedidos abiertos</div></div>
+        <div class="stat danger"><div class="n">6</div><div class="t">Sin asignar</div></div>
+        <div class="stat"><div class="n">31</div><div class="t">En camino</div></div>
+        <div class="stat danger"><div class="n">4</div><div class="t">En riesgo</div></div>
+        <div class="stat"><div class="n">218</div><div class="t">Riders en línea</div></div>
+        <div class="stat"><div class="n">126</div><div class="t">Disponibles</div></div>
+        <div class="stat"><div class="n">78</div><div class="t">Ocupados</div></div>
+        <div class="stat warn"><div class="n">14</div><div class="t">Sin señal</div></div>
+      </div>
+      <div class="filters"><span class="chip active">Todo</span><span class="chip">Críticas 5</span><span class="chip">Atención 13</span><span class="chip">Zona: todas</span><span class="chip">Buscar pedido o rider</span></div>
+      <div class="grid">
+        <div class="box"><div class="box-title"><span>Incidencias</span><span>18 casos</span></div><div class="case"><b>#HID-921 · Sin GPS</b><span>Pedido en camino · 14 min</span></div><div class="case"><b>#HID-884 · Sin asignar</b><span>Esperando rider · 9 min</span></div><div class="case amber"><b>#HID-903 · Detenido</b><span>Sin movimiento · 8 min</span></div><div class="case amber"><b>Rider 218 · Fuera de zona</b><span>Pedido #HID-897 · 6 min</span></div></div>
+        <div class="box maparea"><div class="road"></div><i class="pin red" style="left:32%;top:28%"></i><i class="pin" style="left:55%;top:52%"></i><i class="pin" style="left:70%;top:30%"></i><i class="pin red" style="left:43%;top:72%"></i><i class="pin" style="left:83%;top:66%"></i></div>
+        <div class="box"><div class="box-title"><span>Caso seleccionado</span></div><div class="drawer-row"><b>Pedido #HID-921</b><br>En camino · 14 min sin GPS</div><div class="drawer-row"><b>Rider: Carlos M.</b><br>Último reporte 12:41</div><div class="drawer-row"><b>Destino</b><br>Zona Centro</div><div class="action primary">Solicitar ubicación</div><div class="action">Llamar / WhatsApp</div><div class="action">Reasignar pedido</div><div class="action">Pausar rider</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="approve-operations-summary" onclick="toggleSelect(this)">
+    <div class="letter">✓</div><div class="content"><h3>Aprobar esta estructura</h3><p>Continuar con reglas exactas de KPIs, incidencias y acciones.</p></div>
+  </div>
+  <div class="option" data-choice="revise-operations-summary" onclick="toggleSelect(this)">
+    <div class="letter">↺</div><div class="content"><h3>Ajustar la estructura</h3><p>Indica en el chat qué quitar, agregar o mover.</p></div>
+  </div>
+</div>

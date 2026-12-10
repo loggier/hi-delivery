@@ -1,0 +1,195 @@
+SELECT
+  COUNT(*) AS total_riders,
+  COUNT(*) FILTER (WHERE is_active_for_orders IS TRUE) AS active_riders,
+  COUNT(*) FILTER (WHERE last_latitude IS NOT NULL AND last_longitude IS NOT NULL) AS riders_with_location,
+  COUNT(*) FILTER (WHERE last_latitude IS NULL OR last_longitude IS NULL) AS riders_without_location,
+  COUNT(*) FILTER (WHERE last_latitude IS NOT NULL AND (last_latitude < -90 OR last_latitude > 90)) AS invalid_latitudes,
+  COUNT(*) FILTER (WHERE last_longitude IS NOT NULL AND (last_longitude < -180 OR last_longitude > 180)) AS invalid_longitudes,
+  COUNT(*) FILTER (WHERE last_location_update > now() + interval '5 minutes') AS future_timestamps,
+  COUNT(*) FILTER (WHERE is_active_for_orders IS TRUE AND (last_location_update IS NULL OR last_location_update < now() - interval '10 minutes')) AS active_but_stale
+FROM grupohubs.riders;
+
+[
+  {
+    "riders_exists": true,
+    "history_exists": true,
+    "riders_in_realtime": true,
+    "orders_in_realtime": true,
+    "location_trigger_exists": true,
+    "last_latitude_exists": true,
+    "last_location_update_exists": true
+  }
+]
+
+SELECT
+  MIN(last_latitude) AS min_latitude,
+  MAX(last_latitude) AS max_latitude,
+  MIN(last_longitude) AS min_longitude,
+  MAX(last_longitude) AS max_longitude,
+  MIN(last_location_update) AS oldest_location,
+  MAX(last_location_update) AS newest_location
+FROM grupohubs.riders
+WHERE last_latitude IS NOT NULL AND last_longitude IS NOT NULL;
+
+[
+  {
+    "min_latitude": "25.5032904",
+    "max_latitude": "25.7866621",
+    "min_longitude": "-108.4848004",
+    "max_longitude": "-100.4701411",
+    "oldest_location": "2026-07-18 17:53:08.049318+00",
+    "newest_location": "2026-07-29 06:52:07.916789+00"
+  }
+]
+
+SELECT
+  COUNT(last_speed) AS speed_samples,
+  MIN(last_speed) AS min_speed,
+  AVG(last_speed)::numeric(10,2) AS avg_speed,
+  MAX(last_speed) AS max_speed,
+  percentile_cont(0.50) WITHIN GROUP (ORDER BY last_speed) AS p50_speed,
+  percentile_cont(0.95) WITHIN GROUP (ORDER BY last_speed) AS p95_speed,
+  percentile_cont(0.99) WITHIN GROUP (ORDER BY last_speed) AS p99_speed
+FROM grupohubs.riders
+WHERE last_speed IS NOT NULL;
+
+[
+  {
+    "speed_samples": 5,
+    "min_speed": "0.00",
+    "avg_speed": "1.21",
+    "max_speed": "5.97",
+    "p50_speed": 0,
+    "p95_speed": 4.794,
+    "p99_speed": 5.7348
+  }
+]
+
+SELECT
+  COUNT(*) AS total_points,
+  COUNT(*) FILTER (WHERE latitude < -90 OR latitude > 90) AS invalid_latitudes,
+  COUNT(*) FILTER (WHERE longitude < -180 OR longitude > 180) AS invalid_longitudes,
+  COUNT(*) FILTER (WHERE recorded_at > now() + interval '5 minutes') AS future_timestamps,
+  COUNT(*) FILTER (WHERE recorded_at < now() - interval '30 days') AS older_than_30_days,
+  COUNT(*) FILTER (WHERE speed < 0) AS negative_speed,
+  COUNT(*) FILTER (WHERE course < 0 OR course >= 360) AS invalid_course,
+  MIN(recorded_at) AS oldest_point,
+  MAX(recorded_at) AS newest_point
+FROM grupohubs.rider_location_history;
+
+[
+  {
+    "total_points": 3790,
+    "invalid_latitudes": 0,
+    "invalid_longitudes": 0,
+    "future_timestamps": 0,
+    "older_than_30_days": 2413,
+    "negative_speed": 0,
+    "invalid_course": 0,
+    "oldest_point": "2026-06-23 23:00:22.352+00",
+    "newest_point": "2026-07-29 06:52:07.916789+00"
+  }
+]
+
+SELECT
+  COUNT(speed) AS speed_samples,
+  MIN(speed) AS min_speed,
+  AVG(speed)::numeric(10,2) AS avg_speed,
+  MAX(speed) AS max_speed,
+  percentile_cont(0.50) WITHIN GROUP (ORDER BY speed) AS p50_speed,
+  percentile_cont(0.95) WITHIN GROUP (ORDER BY speed) AS p95_speed,
+  percentile_cont(0.99) WITHIN GROUP (ORDER BY speed) AS p99_speed
+FROM grupohubs.rider_location_history
+WHERE speed IS NOT NULL;
+
+[
+  {
+    "speed_samples": 3790,
+    "min_speed": 0,
+    "avg_speed": "5.19",
+    "max_speed": 21.39,
+    "p50_speed": 4.515,
+    "p95_speed": 14.2555,
+    "p99_speed": 17.2011
+  }
+]
+
+SELECT
+  COUNT(*) AS total_points,
+  AVG(EXTRACT(EPOCH FROM (created_at - recorded_at)))::numeric(12,2) AS avg_delay_seconds,
+  percentile_cont(0.50) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (created_at - recorded_at))) AS p50_delay_seconds,
+  percentile_cont(0.95) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (created_at - recorded_at))) AS p95_delay_seconds,
+  MAX(EXTRACT(EPOCH FROM (created_at - recorded_at))) AS max_delay_seconds
+FROM grupohubs.rider_location_history;
+
+[
+  {
+    "total_points": 3790,
+    "avg_delay_seconds": "3186.08",
+    "p50_delay_seconds": 0.59034,
+    "p95_delay_seconds": 20402.94619875,
+    "max_delay_seconds": "430944.350810"
+  }
+]
+
+SELECT
+  COUNT(*) AS riders_with_history,
+  MIN(point_count) AS min_points_per_rider,
+  AVG(point_count)::numeric(12,2) AS avg_points_per_rider,
+  MAX(point_count) AS max_points_per_rider
+FROM (
+  SELECT
+    rider_id,
+    COUNT(*) AS point_count
+  FROM grupohubs.rider_location_history
+  GROUP BY rider_id
+) AS rider_counts;
+
+[
+  {
+    "riders_with_history": 5,
+    "min_points_per_rider": 57,
+    "avg_points_per_rider": "758.00",
+    "max_points_per_rider": 1129
+  }
+]
+
+SELECT
+  COUNT(*) AS duplicate_groups,
+  COALESCE(SUM(duplicate_count - 1), 0) AS duplicate_rows
+FROM (
+  SELECT
+    rider_id,
+    recorded_at,
+    latitude,
+    longitude,
+    COUNT(*) AS duplicate_count
+  FROM grupohubs.rider_location_history
+  GROUP BY rider_id, recorded_at, latitude, longitude
+  HAVING COUNT(*) > 1
+) AS duplicates;
+
+[
+  {
+    "duplicate_groups": 0,
+    "duplicate_rows": "0"
+  }
+]
+SELECT
+  column_name,
+  column_default,
+  is_identity,
+  identity_generation
+FROM information_schema.columns
+WHERE table_schema = 'grupohubs'
+  AND table_name = 'rider_location_history'
+  AND column_name = 'id';
+
+  [
+  {
+    "column_name": "id",
+    "column_default": null,
+    "is_identity": "YES",
+    "identity_generation": "BY DEFAULT"
+  }
+]

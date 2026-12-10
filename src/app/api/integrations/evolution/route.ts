@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { guardAdminRequest, isGuardResponse } from '@/lib/auth/admin-api-guard';
 import {
   connectEvolutionInstance,
   createEvolutionInstance,
@@ -67,6 +68,9 @@ async function deleteEvolutionInstanceWithRetry(instanceName: string, attempts =
 }
 
 export async function GET(request: Request) {
+  const guard = await guardAdminRequest(request);
+  if (isGuardResponse(guard)) return guard;
+
   try {
     const url = new URL(request.url);
     const instance = url.searchParams.get('instance')?.trim();
@@ -105,6 +109,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const guard = await guardAdminRequest(request);
+  if (isGuardResponse(guard)) return guard;
+
   try {
     const body = await request.json().catch(() => ({}));
     const action = String(body?.action ?? '').trim();
@@ -200,6 +207,9 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const guard = await guardAdminRequest(request);
+  if (isGuardResponse(guard)) return guard;
+
   try {
     const url = new URL(request.url);
     const instance = url.searchParams.get('instance')?.trim();

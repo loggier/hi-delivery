@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { checkRiderTokenFreshness } from '@/lib/rider-token-freshness';
 import { verifyRiderOrdersToken } from '@/lib/rider-location-token';
 
 export type RiderOrdersAccess =
@@ -28,6 +29,13 @@ export async function requireRiderOrdersAccess(request: Request): Promise<RiderO
   const status = String(rider?.status ?? '').trim().toLowerCase();
   if (!rider || !['approved', 'active', 'aprobado', 'activo'].includes(status)) {
     return { response: NextResponse.json({ message: 'La cuenta no está habilitada para consultar pedidos.' }, { status: 403 }) } as const;
+  }
+  const freshness = await checkRiderTokenFreshness(supabase, String(rider.id), payload.issuedAt);
+  if (freshness === 'error') {
+    return { response: NextResponse.json({ message: 'No se pudo validar la cuenta.' }, { status: 503 }) } as const;
+  }
+  if (freshness === 'stale') {
+    return { response: NextResponse.json({ message: 'La contraseña cambió. Inicia sesión de nuevo.' }, { status: 401 }) } as const;
   }
   return { riderId: String(rider.id), supabase } as const;
 }

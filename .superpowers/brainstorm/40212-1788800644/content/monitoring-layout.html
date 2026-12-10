@@ -1,0 +1,36 @@
+<h2>Distribución principal de Monitoreo</h2>
+<p class="subtitle">Las tres opciones conservan mapa, filtros, pedidos, riders, incidentes e historial. Cambia cómo se organiza el espacio.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#eef4f1">
+      <div style="display:flex;gap:7px;margin-bottom:8px"><span class="mock-button">Todos</span><span class="mock-button">Disponibles</span><span class="mock-button">Con pedido</span><span class="mock-input" style="flex:1">Buscar...</span></div>
+      <div style="display:grid;grid-template-columns:1fr 190px;height:235px;gap:8px">
+        <div class="placeholder" style="position:relative;background:#dce9df">MAPA GRANDE<br><small>Riders + pedidos + rutas</small></div>
+        <div style="background:white;border:1px solid #ccd7d1;border-radius:8px;padding:10px"><b>Juan López</b><p style="font-size:12px">Disponible · 18 km/h</p><hr><p style="font-size:12px">Última señal: ahora</p><button class="mock-button">Ver detalle</button><button class="mock-button">Historial</button></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px"><div class="placeholder" style="height:34px;flex:1">12 disponibles</div><div class="placeholder" style="height:34px;flex:1">8 con pedido</div><div class="placeholder" style="height:34px;flex:1">2 alertas</div></div>
+    </div>
+    <div class="card-body"><h3>A. Mapa + panel plegable</h3><p>Recomendada. El mapa domina y el contexto aparece sólo al seleccionar un rider, pedido o incidente.</p></div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#eef4f1">
+      <div style="display:flex;gap:7px;margin-bottom:8px"><span class="mock-button">Filtros</span><span class="mock-input" style="flex:1">Buscar...</span></div>
+      <div class="placeholder" style="height:190px;background:#dce9df">MAPA<br><small>Riders + pedidos</small></div>
+      <div style="height:86px;background:white;border:1px solid #ccd7d1;border-radius:8px;margin-top:8px;padding:10px"><b>Bandeja operativa</b><p style="font-size:12px">Pestañas: selección · pedidos · alertas · historial</p></div>
+    </div>
+    <div class="card-body"><h3>B. Mapa + bandeja inferior</h3><p>Muy buena en móvil, pero reduce altura del mapa cuando la bandeja está abierta.</p></div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#eef4f1">
+      <div style="display:grid;grid-template-columns:120px 1fr 140px;height:278px;gap:8px">
+        <div style="background:white;border-radius:8px;padding:8px"><b>Flota</b><p style="font-size:11px">Juan<br>María<br>Carlos<br>Ana<br>Pedro</p></div>
+        <div class="placeholder" style="background:#dce9df">MAPA</div>
+        <div style="background:white;border-radius:8px;padding:8px"><b>Alertas</b><p style="font-size:11px">2 críticas<br>4 pendientes</p></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>C. Tablero de tres columnas</h3><p>Todo queda visible, pero el mapa pierde espacio y la interfaz se vuelve densa rápidamente.</p></div>
+  </div>
+</div>

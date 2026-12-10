@@ -1,0 +1,62 @@
+<style>
+  .dashboard-mini { background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:10px; height:245px; display:flex; flex-direction:column; gap:8px; }
+  .topbar { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+  .kpi { background:white; border:1px solid #e2e8f0; border-radius:6px; height:26px; font-size:8px; display:flex; align-items:center; justify-content:center; color:#475569; }
+  .workspace { flex:1; display:grid; gap:7px; min-height:0; }
+  .panel { background:white; border:1px solid #e2e8f0; border-radius:7px; padding:7px; overflow:hidden; }
+  .map { position:relative; background:linear-gradient(135deg,#e2e8f0,#f1f5f9); }
+  .map:before,.map:after { content:""; position:absolute; border-radius:50%; background:#0f172a; width:9px; height:9px; box-shadow:45px 22px #10b981,95px 50px #f59e0b,135px 18px #ef4444,175px 70px #10b981; }
+  .map:before { left:24px; top:30px; }
+  .map:after { left:75px; top:85px; }
+  .row { display:flex; align-items:center; gap:5px; border-bottom:1px solid #f1f5f9; padding:5px 2px; font-size:8px; color:#475569; }
+  .dot { width:7px; height:7px; border-radius:50%; flex:none; }
+  .red{background:#ef4444}.amber{background:#f59e0b}.green{background:#10b981}
+  .pill { margin-left:auto; border-radius:999px; padding:2px 5px; background:#f1f5f9; font-size:7px; }
+  .recommended { display:inline-flex; background:#dcfce7; color:#166534; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+</style>
+
+<h2>¿Cómo debe operar Monitoring con cientos de riders?</h2>
+<p class="subtitle">Tres enfoques. Haz clic en el que prefieras; recomiendo B.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-map-first" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="dashboard-mini">
+        <div class="topbar"><div class="kpi">327 riders</div><div class="kpi">18 alertas</div><div class="kpi">84 pedidos</div><div class="kpi">7 sin GPS</div></div>
+        <div class="workspace" style="grid-template-columns:2fr 1fr">
+          <div class="panel map"></div>
+          <div class="panel"><b style="font-size:9px">Riders</b><div class="row"><i class="dot red"></i>Sin GPS</div><div class="row"><i class="dot amber"></i>Detenido</div><div class="row"><i class="dot green"></i>Operando</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body"><h3>A. Mapa primero</h3><p>Conserva el diseño actual y agrega filtros. Familiar, pero obliga a buscar problemas visualmente.</p></div>
+  </div>
+
+  <div class="card" data-choice="b-incident-desk" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="dashboard-mini" style="border-color:#16a34a;box-shadow:0 0 0 2px #dcfce7">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="recommended">RECOMENDADO</span><small>Operación por excepción</small></div>
+        <div class="topbar"><div class="kpi">5 críticas</div><div class="kpi">13 atención</div><div class="kpi">309 normales</div><div class="kpi">92% en línea</div></div>
+        <div class="workspace" style="grid-template-columns:1.05fr 1.8fr .9fr">
+          <div class="panel"><b style="font-size:9px">Incidencias</b><div class="row"><i class="dot red"></i>Pedido en riesgo<span class="pill">8m</span></div><div class="row"><i class="dot red"></i>GPS perdido<span class="pill">14m</span></div><div class="row"><i class="dot amber"></i>Detenido<span class="pill">9m</span></div><div class="row"><i class="dot amber"></i>Fuera de zona<span class="pill">6m</span></div></div>
+          <div class="panel map"></div>
+          <div class="panel"><b style="font-size:9px">Acciones</b><div class="row">Llamar</div><div class="row">Enviar push</div><div class="row">Pausar</div><div class="row">Reasignar</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body"><h3>B. Mesa de incidencias</h3><p>Prioriza problemas, centra el mapa en el caso y abre acciones con confirmación y auditoría.</p></div>
+  </div>
+
+  <div class="card" data-choice="c-table-first" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="dashboard-mini">
+        <div class="topbar"><div class="kpi">Estado</div><div class="kpi">Zona</div><div class="kpi">Pedido</div><div class="kpi">Productividad</div></div>
+        <div class="workspace" style="grid-template-columns:2.3fr .8fr">
+          <div class="panel"><b style="font-size:9px">Control masivo</b><div class="row"><i class="dot red"></i>Rider 104 · Zona Norte<span class="pill">Reasignar</span></div><div class="row"><i class="dot amber"></i>Rider 218 · Centro<span class="pill">Pausar</span></div><div class="row"><i class="dot green"></i>Rider 301 · Sur<span class="pill">Ver</span></div><div class="row"><i class="dot green"></i>Rider 188 · Centro<span class="pill">Ver</span></div></div>
+          <div class="panel map"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body"><h3>C. Tabla de control</h3><p>Máxima densidad y acciones masivas. Útil para administración, menos clara para emergencias.</p></div>
+  </div>
+</div>

@@ -26,6 +26,7 @@ import {
   Box,
   Monitor,
   Bell,
+  ScrollText,
 } from "lucide-react";
 
 import {
@@ -51,6 +52,7 @@ type NavItem = {
   href: string;
   icon: React.ElementType;
   label: string;
+  adminOnly?: boolean;
   module_id: string; // The ID from the 'modules' table this nav item corresponds to
 };
 
@@ -72,6 +74,7 @@ const allNavItems: NavItem[] = [
     { href: "/plans", icon: Tags, label: "Planes", module_id: "plans" },
     { href: "/users", icon: Users, label: "Usuarios", module_id: "users" },
     { href: "/notification-templates", icon: Bell, label: "Plantillas", module_id: "settings" },
+    { href: "/audit", icon: ScrollText, label: "Auditoría", module_id: "audit", adminOnly: true },
     { href: "/roles", icon: Shield, label: "Roles y Permisos", module_id: "roles" },
     { href: "/modules", icon: Box, label: "Módulos", module_id: "modules" },
     { href: "/settings", icon: Settings, label: "Configuración", module_id: "settings" },
@@ -119,6 +122,7 @@ export default function AdminLayout({
       return allNavItems;
     }
     return allNavItems.filter(item => {
+      if (item.adminOnly) return false;
       const permission = userPermissions.get(item.module_id);
       return permission?.can_read;
     });

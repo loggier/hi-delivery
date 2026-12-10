@@ -1096,3 +1096,99 @@ Pendiente en base (no aplicado): cambiar el bucket de evidencias a privado y rev
 - Permisos: solo `role-admin` (`requireAdminOperationSession`); PATCH exige mismo origen, body estricto `{password, passwordConfirmation}`, misma regla de contraseña, `hashPassword`, `Cache-Control: no-store`. Nunca se devuelve ni registra la contraseña o su hash.
 - Pruebas: `tests/unit/riders/login-account-route.test.ts`.
 - NO hay migración de base de datos.
+
+## Auditoría y cierre de sesiones al cambiar contraseña (2026-12-10)
+
+- Migración `supabase/migrations/20261210000000_audit_logs_password_changed_at.sql`.
+- Tabla `grupohubs.audit_logs` (id uuid, created_at, actor_user_id, actor_name, actor_email, action, target_type, target_id, target_user_id, metadata jsonb, ip). Ids de actor y objetivo son `text` porque `admin_web_sessions.user_id` es varchar y no se verificó el tipo real de `users.id` en producción. Índices por `created_at desc`, `action`, objetivo y actor.
+- RLS activada sin políticas; `REVOKE ALL` a PUBLIC, anon, authenticated y service_role, y solo `SELECT, INSERT` a service_role. Append-only: triggers que rechazan UPDATE, DELETE y TRUNCATE. `metadata` nunca debe llevar contraseñas, hashes ni tokens.
+- Columna `users.password_changed_at timestamptz` nullable. El backend debe rechazar tokens de repartidor emitidos antes de esa fecha. No se otorga a anon (su SELECT en users es por columnas, `20261103020000`).
+- Migraciones **YA APLICADAS en producción el 2026-12-10**: `20261210000000_audit_logs_password_changed_at.sql` y `20261210010000_notification_logs_service_role_only.sql` (`notification_logs` solo accesible por `service_role`; anon/authenticated sin acceso).
+- Hallazgo resuelto: `src/lib/api.ts` ya no expone `notificationLogs` (dejó de funcionar con anon y nada lo usaba). La lectura va por rutas de servidor.
+
+### Backend
+- `src/lib/audit/audit-log.ts`: `writeAuditLog({actor, action, targetType, targetId, targetUserId, metadata, request})`. Best-effort (si falla solo hace `console.error` con acción y código, nunca rompe la operación). `sanitizeAuditMetadata` quita recursivamente claves que contengan password/hash/token/secret/authorization/cookie/api key/credential/otp/reset code. IP desde el primer valor de `x-forwarded-for`, validada con `net.isIP`.
+- `requireAdminOperationSession` ahora devuelve también `name` y `email` del admin (opcionales).
+- `src/lib/audit/password-change.ts`: `passwordUpdateFields(hash)` (`password` + `password_changed_at = now`) y `afterAdminPasswordChange` (revoca sesiones, audita, avisa).
+- Usado en `PATCH /api/riders/[id]/login-account` (target `rider`), `PATCH /api/businesses/[id]/owner-account` (target `business`) y `PATCH /api/users/[id]` (target `user`) cuando hay cambio de contraseña. Acción registrada: `user.password_changed_by_admin`, metadata `{sessions_revoked, self_change}`.
+- Revocación: `admin_web_sessions.revoked_at = now()` donde `user_id` = usuario y `revoked_at is null`. Si el admin se cambia a sí mismo se conserva su sesión actual (comparando `token_hash` de la cookie) y se cierran las demás.
+- Aviso al usuario: plantilla `password.changed` (`sendPasswordChangedNotice`), best-effort, nunca incluye la contraseña.
+- `PATCH /api/users/[id]`: cuando el payload cambia contraseña ahora exige mismo origen y sesión `role-admin` (antes la ruta no tenía autenticación). Las demás actualizaciones de esa ruta siguen sin autenticación: ver pendientes.
+- Tokens de repartidor: `src/lib/rider-token-freshness.ts` compara `issuedAt` del token (ya existente en los tokens, formato sin cambios) con `users.password_changed_at` vía `riders.user_id`. Si es anterior responde 401. Aplicado en `rider-auth/refresh`, `requireRiderOrdersAccess` (pedidos) y `rider-location/ingest`. `password_changed_at` nulo acepta todo; un fallo de consulta responde 503 (no cierra sesión por error transitorio).
+
+### Rutas de lectura y UI
+- `GET /api/audit/notifications` y `GET /api/audit/events`: solo `role-admin`, `Cache-Control: no-store`, paginación por cursor (`cursor`, `limit` máx. 100, por defecto 25), filtros validados (`channel`, `status`, `template_key`, `from`, `to`; eventos: `action`, `target_type`, `from`, `to`).
+- Notificaciones devuelve solo `id, template_key, channel, status, recipient (enmascarado), error_message (correos y teléfonos enmascarados), rendered_subject, created_at`. Nunca `rendered_body`, `variables` ni `provider_response`. `notification_logs` no tiene `sent_at` en el esquema del repo, por eso no se devuelve.
+- UI `/audit` ("Auditoría", solo super admin, ítem `adminOnly` en el menú): pestañas "Notificaciones" y "Cambios y acciones".
+- Qué se registra hoy en `audit_logs`: solo cambios de contraseña hechos por un admin. No se registran contraseñas, hashes, tokens ni contenido de mensajes. No se registran aún los cambios de contraseña iniciados por el propio usuario (`/api/auth/change-password`, `/api/auth/password-reset/confirm`).
+- Pruebas: `tests/unit/audit/*`, `tests/unit/riders/token-freshness.test.ts`, `tests/unit/riders/refresh-route.test.ts`, `tests/unit/riders/login-account-route.test.ts`.
+- Pendientes: (1) `PATCH /api/users/[id]` sigue sin autenticación para cambios que no son contraseña (p. ej. `role_id`), requiere decisión de seguridad; (2) `change-password` y `password-reset/confirm` no ponen `password_changed_at` ni revocan sesiones; (3) los demás endpoints de repartidor que validen tokens deben usar `checkRiderTokenFreshness`.
+- Rollback: el cambio es sólo aditivo. Para revertir hay que quitar el índice, las dos columnas y las dos filas de plantilla. Eso implica DROP y debe autorizarse aparte, porque la regla de esta migración es no borrar.
+
+## Plantilla de cuenta de repartidor activa (2026-10-31)
+
+- Migración `src/sql/2026-10-31_rider_account_activated.sql` (forward-only, sólo INSERT): plantilla `rider.account_activated` con `channel = 'email'`, `audience = 'rider'`, `status = 'ACTIVE'`, asunto "Tu cuenta de repartidor está activa", `ON CONFLICT (template_key, channel) DO NOTHING`. Variables: `user.name`, `app.brand_signature`.
+- Estado: escrita, **no aplicada** en la base. La verificación previa (que no exista) y la aplicación quedaron bloqueadas por permisos de lectura sobre producción.
+- Rollback: quitar la fila `rider.account_activated` con `channel = 'email'`. Requiere DELETE, así que necesita autorización aparte.
+
+## Columnas de pedidos para dashboards (2026-10-31)
+
+- Migración `src/sql/2026-10-31_orders_dashboard_columns.sql` (forward-only, sin DROP ni DELETE): agrega a `grupohubs.orders` las columnas `delivery_failure_reason TEXT`, `cancellation_reason TEXT`, `expected_delivery_at TIMESTAMPTZ` y `cancelled_by TEXT`, todas con `IF NOT EXISTS`, nullable y sin default.
+- `cancelled_by` tiene el CHECK `orders_cancelled_by_check` (`'negocio'`, `'repartidor'`, `'cliente'`, `'admin'`, `'sistema'`). Sólo se agrega si la columna es nueva, dentro de un bloque `DO` que verifica en `information_schema`.
+- Verificación previa reportada por el coordinador: las cuatro columnas no existían en `orders`. Esta sesión no volvió a verificarla en la base.
+- Estado: escrita, **no aplicada**.
+- Rollback: quitar el CHECK y las cuatro columnas. Requiere DROP y necesita autorización aparte.
+- Nota de código: `src/lib/monitoring/snapshot-service.ts` fija `expectedDeliveryAt: null` y no selecciona `expected_delivery_at`. Hasta que se corrija, la regla `late-delivery` no se evalúa.
+
+## Dashboard: seguridad del endpoint y vista por rol (2026-10-31)
+
+- `GET /api/dashboard-stats` ya no es público. Antes usaba la service role key sin verificar sesión y devolvía ingresos y clientes de cualquier negocio con `?business_id=`.
+  - Admin: `requireAdminOperationSession()`. Sin cookie o sesión inválida: 401. Sesión válida sin rol admin: 403. Sin `business_id` devuelve los agregados de siempre; con `business_id` usa `get_business_dashboard_stats_v2`.
+  - Dueño: cookie de sesión de servidor `hid-owner-session` verificada por `requireOwnerSession()` (`src/lib/auth/owner-session.ts`). Ignora cualquier `business_id` del query y usa el negocio de la cookie. Si el query trae otro negocio, responde 403.
+  - Dueño: estadísticas con `get_business_dashboard_stats_v2` (día en hora de México, ingresos y ticket con `completed` y `delivered`, `daily_rider_earnings` null) más consultas acotadas al negocio para cola de acciones, comparación con el mismo día de la semana anterior, tasa de cancelación y tiempo de entrega (oculto si no hay `picked_up_at` y `completed_at`). No devuelve teléfonos, GPS, documentos ni nombres de clientes.
+  - Error 500: mensaje genérico. En logs sólo se registra el tipo de error, nunca mensajes de Supabase ni datos personales.
+- Cookie de dueño: token `base64url(payload).HMAC-SHA256`, payload `{uid, bid, rol, exp}`. Dura 12 h, `httpOnly`, `secure` en producción, `sameSite=lax`, `path=/`. Se emite en `POST /api/auth/sign-in` sólo para rol dueño con negocio vinculado, después de validar credenciales. `POST /api/auth/sign-out` la borra.
+- Variable nueva obligatoria: `OWNER_SESSION_SECRET` (mínimo 32 caracteres, sin valor por defecto). Sin ella el login de dueño responde 500 y el endpoint de dueño no autentica. Está documentada en `.env.example`. Hay que definirla en el entorno antes de probar.
+- Pendiente: la cookie de admin (`hid-admin-session`) sigue emitiéndose también al dueño por el flujo de sign-in existente. El admin no la acepta porque el rol no es admin.
+- Vista del dueño (`src/app/(admin)/dashboard/owner-dashboard.tsx`): ventas, pedidos y ticket del día con comparación contra el mismo día de la semana anterior; cola de acciones; estado de pedidos con etiquetas canónicas; ventas y pedidos de 7 días; cancelación; tiempo de entrega. Sin datos muestra "Hoy aún no hay pedidos. Ayer a esta hora tenías X". Si falla la carga muestra "No pudimos cargar tus datos" con reintento.
+- Vista por rol: `getDashboardRole()` en `src/lib/auth/roles.ts` es la única decisión. Repartidor no renderiza nada (el layout ya cierra su sesión y redirige). Dueño ve la vista del dueño. Admin ve la vista HID con agregados. Otros roles de HID ven un estado sin datos y no disparan consulta.
+- Estado de pedidos (`order-status-grid.tsx`) usa etiquetas canónicas: Pendiente, Aceptado, En negocio (`at_store`), En preparación (`cooking`), Listo para recoger, Recogido (incluye `on_the_way` y `out_for_delivery`), En destino, Completado (`completed` y `delivered`), Cancelado, Fallido y Reembolsado. Textos e iconos en tono -700 sobre fondos -50.
+- En la capacidad de repartidores, "En uso" pasa a "Conectados / registrados".
+- Dependencias de base: el tiempo de entrega usa `orders.picked_up_at` y `orders.completed_at` (migración `2026-05-04_homologate_order_statuses.sql`). Si no existen, esa tarjeta se oculta. La cola usa `rider_id` y `status`.
+- Pendiente: `get_daily_dashboard_stats_v2` no se usa aquí. Devuelve sólo KPI del día y no trae los totales del admin (negocios, repartidores, series de 7 días), así que el admin mantiene su agregado actual.
+- Pendiente: la vista de dueño no se ha probado en navegador.
+
+## Privilegios de anon en riders y users (2026-11-03)
+
+- Migración `supabase/migrations/20261103010000_anon_column_grants_riders_users.sql`: continúa `20261103000000_revoke_anon_rider_user_writes.sql`, que aplicó parcialmente en producción. Estado en producción según el líder: anon ya no tiene INSERT, pero conserva SELECT y UPDATE en riders y users, y puede leer `users.password`.
+- Paso 1 (en el archivo, activo): `REVOKE UPDATE ON grupohubs.riders, grupohubs.users FROM anon`. Verificado en código: las escrituras de riders y users usan rutas de servidor con clave de servicio. Ningún componente del navegador escribe con anon.
+- Paso 2 (comentado, pendiente): `REVOKE SELECT` de tabla sobre users y riders, y `GRANT SELECT` por columnas. No se aplica hasta que el panel web deje de usar `select('*')` con cliente anon en `src/lib/api.ts` (createApi) y las páginas de usuarios y repartidores. Si no, el panel deja de cargar.
+- Rollback: restaurar UPDATE y SELECT de tabla para anon. Está al final del archivo.
+- Estado: escrita, **no aplicada**. Falta la lista de columnas por information_schema.
+
+## Cuenta de acceso en negocios y repartidores (2026-12-10)
+
+- Componente reutilizable `src/components/admin/login-account-card.tsx` (`LoginAccountCard`): muestra nombre, correo de acceso, teléfono y estado de la cuenta, y permite cambiar la contraseña desde un diálogo (con botón mostrar/ocultar). `OwnerAccountCard` (negocios) y `RiderLoginAccountCard` (repartidores) son envoltorios.
+- Negocios: `GET/PATCH /api/businesses/[id]/owner-account`. Ahora el card aparece también en `/businesses/[id]/edit`, además del detalle.
+- Repartidores: `GET/PATCH /api/riders/[id]/login-account` (nuevo). Lee `riders.user_id` -> `users` (email, status) y `riders.phone_e164`. Si el repartidor no tiene `user_id`, responde 404 y el card muestra "Este repartidor aún no tiene cuenta de acceso". El card aparece en `/riders/[id]` y `/riders/[id]/edit`.
+- Permisos: solo `role-admin` (`requireAdminOperationSession`); PATCH exige mismo origen, body estricto `{password, passwordConfirmation}`, misma regla de contraseña, `hashPassword`, `Cache-Control: no-store`. Nunca se devuelve ni registra la contraseña o su hash.
+- Pruebas: `tests/unit/riders/login-account-route.test.ts`.
+- NO hay migración de base de datos.
+
+## Auditoría y cierre de sesiones al cambiar contraseña (2026-12-10)
+
+- Migración `supabase/migrations/20261210000000_audit_logs_password_changed_at.sql`.
+- Tabla `grupohubs.audit_logs` (id uuid, created_at, actor_user_id, actor_name, actor_email, action, target_type, target_id, target_user_id, metadata jsonb, ip). Ids de actor y objetivo son `text` porque `admin_web_sessions.user_id` es varchar y no se verificó el tipo real de `users.id` en producción. Índices por `created_at desc`, `action`, objetivo y actor.
+- RLS activada sin políticas; `REVOKE ALL` a PUBLIC, anon, authenticated y service_role, y solo `SELECT, INSERT` a service_role. Append-only: triggers que rechazan UPDATE, DELETE y TRUNCATE. `metadata` nunca debe llevar contraseñas, hashes ni tokens.
+- Columna `users.password_changed_at timestamptz` nullable. El backend debe rechazar tokens de repartidor emitidos antes de esa fecha. No se otorga a anon (su SELECT en users es por columnas, `20261103020000`).
+- Pendiente de backend: escribir en `audit_logs`, actualizar `password_changed_at` y revocar filas de `admin_web_sessions` al cambiar contraseña.
+- Estado: escrita, **no aplicada**. Rollback: borrar `audit_logs` y la columna `password_changed_at` (requiere autorización).
+
+## Cierre de PATCH /api/users/[id] y auditoría de rutas API (2026-12-10)
+
+- `PATCH /api/users/[id]` exigía sesión solo al cambiar contraseña; ahora, para todo body: mismo origen (403) + `requireAdminOperationSession` con role-admin (401/403 genéricos, `no-store`). Valida que `role_id` exista en `roles` (400 si no), rechaza que un admin se desactive o cambie su propio rol (400), escribe `user.role_changed` y `user.status_changed` en `audit_logs` (metadata con valor anterior/nuevo, sin contraseñas) y no devuelve `error.message` de Supabase. No existen GET/DELETE en `users/[id]`.
+- Nuevo guard `src/lib/auth/admin-api-guard.ts` (`guardAdminRequest`): sesión role-admin; mismo origen en métodos que no son GET/HEAD. Aplicado a `integrations/evolution` (GET/POST/DELETE), `push/test`, `notifications/test-send`, `areas` (POST) y `businesses/[id]` (DELETE).
+- `/api/audit/notifications` redacta `rendered_subject` y `UUID_PATTERN` de `src/lib/audit/query.ts` exige UUID real.
+- Rutas públicas por diseño (no tocadas): `riders` POST y `riders/[id]` (registro público, token), `riders/by-token`, `businesses` POST y `businesses/[id]` POST (registro público de negocio), `auth/sign-in`, `auth/sign-out`, `auth/password-reset/*`, `rider-auth/*`, `rider-app/*` y `rider-location/ingest` (token propio), `v1/*` (API key de negocio).
+- Pendientes por decisión (siguen sin sesión): `customers` POST, `customers/[id]` DELETE, `products` POST, `products/[id]` POST, `business-branches` POST y `[id]` PATCH (los usa también el dueño de negocio; requieren helper admin-o-dueño con scope), `push/order-event`, `push/order-status`, `push/web-token` (userId arbitrario; debería atarse al usuario de la sesión) y `auth/change-password` (userId en el body, sin sesión; sin límite de intentos).
+- Pruebas: `tests/unit/users/user-patch-route.test.ts`, `tests/unit/auth/admin-api-guard.test.ts`. Sin migración de base de datos.

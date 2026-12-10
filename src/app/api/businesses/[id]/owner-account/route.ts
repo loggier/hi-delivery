@@ -4,6 +4,7 @@ import { AdminSessionError, requireAdminOperationSession } from '@/lib/auth/admi
 import { hashPassword } from '@/lib/auth-utils';
 import { isSameOriginRequest } from '@/lib/security/same-origin';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { afterAdminPasswordChange, passwordUpdateFields } from '@/lib/audit/password-change';
 
 const NO_STORE = { 'Cache-Control': 'no-store, max-age=0' };
 const PASSWORD_PATTERN = /^(?=.*[A-Z\d@$!%*?&]).{8,}$/;
@@ -15,6 +16,7 @@ function json(body: unknown, status = 200) {
 async function requireMasterAdmin() {
   const admin = await requireAdminOperationSession();
   if (admin.roleId !== 'role-admin') throw new AdminSessionError('Admin access required', 403);
+  return admin;
 }
 
 async function getBusinessOwner(businessId: string) {
@@ -96,7 +98,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   }
 
   try {
-    await requireMasterAdmin();
+    const admin = await requireMasterAdmin();
     const { id } = await context.params;
     if (!id || id.length > 128) return json({ error: 'Invalid business ID' }, 400);
 
@@ -106,10 +108,18 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const passwordHash = await hashPassword(password);
     const { error } = await result.supabase
       .from('users')
-      .update({ password: passwordHash })
+      .update(passwordUpdateFields(passwordHash))
       .eq('id', result.user.id);
 
     if (error) return json({ error: 'Unable to update business owner password' }, 503);
+
+    await afterAdminPasswordChange({
+      actor: admin,
+      targetType: 'business',
+      targetId: id,
+      targetUserId: String(result.user.id),
+      request,
+    });
     return json({ message: 'La contraseña del usuario asociado se actualizó correctamente.' });
   } catch (error) {
     return authError(error);

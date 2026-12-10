@@ -4,7 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { Area, Business, Category, Product, Rider, User, BusinessCategory, Zone, Customer, Order, Role, Plan, Payment, SystemSettings, CustomerAddress, OrderItem, OrderPayload, DashboardStats, Module, RolePermission, BusinessBranch, NotificationTemplate, NotificationTemplateVariable, NotificationLog, NotificationConstant } from "@/types";
+import { Area, Business, Category, Product, Rider, User, BusinessCategory, Zone, Customer, Order, Role, Plan, Payment, SystemSettings, CustomerAddress, OrderItem, OrderPayload, DashboardStats, Module, RolePermission, BusinessBranch, NotificationTemplate, NotificationTemplateVariable, NotificationConstant } from "@/types";
 import { createClient } from "./supabase/client";
 import { RIDER_SAFE_SELECT, USER_SAFE_SELECT } from "./db-columns";
 import { faker } from "@faker-js/faker";
@@ -725,7 +725,6 @@ export const api = {
       ...createApi<NotificationConstant>('notification_constants'),
       useUpdate: useUpdateNotificationConstant,
     },
-    notificationLogs: createApi<NotificationLog>('notification_logs'),
     dashboard: {
       useGetStats: useGetDashboardStats
     },

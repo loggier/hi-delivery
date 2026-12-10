@@ -1,0 +1,6 @@
+{"type":"server-started","port":61922,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:61922","screen_dir":"/Users/raulmartinez/DevProjects/hi-delivery/hi-delivery/.superpowers/brainstorm/49589-1787694198/content","state_dir":"/Users/raulmartinez/DevProjects/hi-delivery/hi-delivery/.superpowers/brainstorm/49589-1787694198/state"}
+{"type":"screen-added","file":"/Users/raulmartinez/DevProjects/hi-delivery/hi-delivery/.superpowers/brainstorm/49589-1787694198/content/waiting.html"}
+{"type":"screen-added","file":"/Users/raulmartinez/DevProjects/hi-delivery/hi-delivery/.superpowers/brainstorm/49589-1787694198/content/monitoring-approaches.html"}
+{"type":"screen-added","file":"/Users/raulmartinez/DevProjects/hi-delivery/hi-delivery/.superpowers/brainstorm/49589-1787694198/content/operations-summary-layout.html"}
+{"source":"user-event","type":"click","text":"✓Aprobar esta estructuraContinuar con reglas exactas de KPIs, incidencias y acciones.","choice":"approve-operations-summary","id":null,"timestamp":1787694789127}
+{"type":"server-stopped","reason":"idle timeout"}

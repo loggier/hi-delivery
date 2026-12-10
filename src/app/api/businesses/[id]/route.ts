@@ -5,6 +5,7 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { hashPassword } from '@/lib/auth-utils';
+import { guardAdminRequest, isGuardResponse } from '@/lib/auth/admin-api-guard';
 
 async function uploadFileAndGetUrl(supabaseAdmin: any, file: File, businessId: string, fileName: string): Promise<string> {
     const filePath = `store/${businessId}/${fileName}-${Date.now()}.${file.name.split('.').pop()}`;
@@ -190,7 +191,10 @@ export async function POST(request: Request, { params }: { params: { id: string 
   }
 }
 
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+  const guard = await guardAdminRequest(request);
+  if (isGuardResponse(guard)) return guard;
+
   const businessId = params.id;
   if (!businessId) {
     return NextResponse.json({ message: 'Business ID es requerido.' }, { status: 400 });

@@ -1,0 +1,41 @@
+<h2>Monitoreo: flota + mapa + detalle flotante</h2>
+<p class="subtitle">La lista permanece visible; seleccionar una unidad abre una tarjeta sobre el mapa sin reducirlo.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Vista de escritorio</div>
+  <div class="mockup-body" style="background:#edf3ef;padding:12px">
+    <div style="display:flex;gap:8px;margin-bottom:9px">
+      <span class="mock-button">Toda la flota · 48</span>
+      <span class="mock-button">Disponibles · 31</span>
+      <span class="mock-button">Con pedido · 14</span>
+      <span class="mock-button">Sin señal · 3</span>
+      <span class="mock-input" style="margin-left:auto;width:190px">Zona: Todas</span>
+    </div>
+    <div style="display:grid;grid-template-columns:270px minmax(0,1fr);height:430px;gap:10px">
+      <section style="background:white;border:1px solid #d5dfda;border-radius:10px;overflow:hidden">
+        <div style="padding:10px;border-bottom:1px solid #e5ebe8"><b>Flota en vivo</b><div class="mock-input" style="margin-top:7px">Buscar rider...</div></div>
+        <div style="padding:9px;border-left:5px solid #19a66b;background:#f1faf5"><b>Juan López</b><br><small>Disponible · 18 km/h · ahora</small></div>
+        <div style="padding:9px;border-top:1px solid #edf1ef;border-left:5px solid #1683d8"><b>María Torres</b><br><small>Pedido #1048 · 32 km/h</small></div>
+        <div style="padding:9px;border-top:1px solid #edf1ef;border-left:5px solid #1683d8"><b>Carlos Ruiz</b><br><small>Pedido #1051 · detenido 3 min</small></div>
+        <div style="padding:9px;border-top:1px solid #edf1ef;border-left:5px solid #e65050"><b>Ana Díaz</b><br><small>Sin señal · hace 18 min</small></div>
+        <div style="padding:9px;border-top:1px solid #edf1ef;border-left:5px solid #9aa6a0"><b>Pedro Luna</b><br><small>No disponible · hace 2 min</small></div>
+      </section>
+      <section style="position:relative;border-radius:10px;overflow:hidden;background:#d7e8db;border:1px solid #c7d6cd">
+        <div class="placeholder" style="height:100%;background:#d7e8db">MAPA OPERATIVO<br><small>clusters · riders · pickup · entrega · rutas</small></div>
+        <div style="position:absolute;top:14px;right:14px;width:245px;background:white;border-radius:12px;padding:13px;box-shadow:0 10px 30px rgba(20,45,32,.2);border-left:9px solid #19a66b">
+          <div style="display:flex;justify-content:space-between"><b>Juan López</b><b>×</b></div>
+          <p style="font-size:12px;margin:7px 0">Disponible · 18 km/h<br>Última ubicación: ahora<br>Zona Centro</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="mock-button">Centrar</button><button class="mock-button">Historial</button><button class="mock-button">Ver perfil</button></div>
+        </div>
+        <div style="position:absolute;bottom:12px;left:12px;background:white;border-radius:8px;padding:8px;font-size:11px;box-shadow:0 5px 15px #7898">● Disponible &nbsp; ● Con pedido &nbsp; ● Sin señal</div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="approved-v2" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content"><h3>Aprobar esta estructura</h3><p>Flota fija, mapa dominante y panel contextual flotante.</p></div>
+  </div>
+</div>

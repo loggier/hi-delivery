@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { checkRiderTokenFreshness } from '@/lib/rider-token-freshness';
 import {
   createRiderLocationToken,
   createRiderOrdersToken,
@@ -38,6 +39,14 @@ export async function POST(request: Request) {
     );
     if (error || !rider || !allowedStatus) {
       return NextResponse.json({ message: 'La cuenta no está habilitada.' }, { status: 403 });
+    }
+
+    const freshness = await checkRiderTokenFreshness(supabaseAdmin, payload.riderId, payload.issuedAt);
+    if (freshness === 'error') {
+      return NextResponse.json({ message: 'No se pudo validar la sesión.' }, { status: 503 });
+    }
+    if (freshness === 'stale') {
+      return NextResponse.json({ message: 'La contraseña cambió. Inicia sesión de nuevo.' }, { status: 401 });
     }
 
     const accessToken = createRiderLocationToken({

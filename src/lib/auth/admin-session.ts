@@ -12,6 +12,8 @@ export interface AdminOperationUser {
   id: string;
   roleId: string;
   status: string;
+  name?: string | null;
+  email?: string | null;
 }
 
 export interface OrderManagementUser {
@@ -99,7 +101,7 @@ export async function requireAdminOperationSession(): Promise<AdminOperationUser
 
   const { data: user, error: userError } = await supabase
     .from('users')
-    .select('id, role_id, status')
+    .select('id, role_id, status, name, email')
     .eq('id', session.user_id)
     .maybeSingle();
 
@@ -107,7 +109,7 @@ export async function requireAdminOperationSession(): Promise<AdminOperationUser
     throw new AdminSessionError('Admin access required', 403);
   }
 
-  return { id: user.id, roleId: user.role_id, status: user.status };
+  return { id: user.id, roleId: user.role_id, status: user.status, name: user.name ?? null, email: user.email ?? null };
 }
 
 export async function requireOrderManagementSession(): Promise<OrderManagementUser> {

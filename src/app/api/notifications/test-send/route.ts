@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
+import { guardAdminRequest, isGuardResponse } from '@/lib/auth/admin-api-guard';
 import { sendNotification } from '@/lib/notifications/notification-service';
 import type { NotificationChannel } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+  const guard = await guardAdminRequest(request);
+  if (isGuardResponse(guard)) return guard;
+
   try {
     const body = await request.json().catch(() => ({}));
     const templateId = String(body?.templateId ?? '').trim();
