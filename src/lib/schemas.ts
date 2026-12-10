@@ -346,6 +346,27 @@ export const riderApplicationBaseSchema = z.object({
     avatar1x1Url: imageFileSchema("La foto de perfil es requerida.").optional(),
 });
 
+// Paso final del registro de repartidores (solo cliente; el servidor no usa este esquema).
+export const submitRiderSchema = riderApplicationBaseSchema.pick({
+  avatar1x1Url: true,
+}).extend({
+  accepted_terms: z.literal(true, {
+    errorMap: () => ({ message: "Debes aceptar los Términos y Condiciones para enviar tu solicitud." }),
+  }),
+}).refine((data) => {
+  const avatar = data.avatar1x1Url;
+  if (typeof avatar === 'string') {
+    return avatar.trim().length > 0;
+  }
+  if (typeof File !== 'undefined' && avatar instanceof File) {
+    return avatar.size > 0;
+  }
+  return typeof FileList !== 'undefined' && avatar instanceof FileList && avatar.length > 0;
+}, {
+  message: "La foto de perfil es requerida.",
+  path: ["avatar1x1Url"],
+});
+
 export const riderApplicationSchema = riderApplicationBaseSchema.refine(data => data.password === data.passwordConfirmation, {
     message: "Las contraseñas no coinciden.",
     path: ["passwordConfirmation"],
