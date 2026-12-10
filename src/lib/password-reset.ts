@@ -1,3 +1,4 @@
+import { redactEmailAddresses } from "@/lib/notifications/redact";
 import crypto from 'crypto';
 import { addHours, format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -387,7 +388,7 @@ async function sendPasswordEmailBestEffort(input: {
   } catch (error: unknown) {
     console.error(
       `Password email notification failed (${input.templateKey}):`,
-      error instanceof Error ? error.message : 'error desconocido',
+      error instanceof Error ? redactEmailAddresses(error.message) : 'error desconocido',
     );
   }
 }

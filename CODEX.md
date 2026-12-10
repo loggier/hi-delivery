@@ -969,7 +969,15 @@ Bitácora de cambios realizados por Codex para mantener continuidad técnica en 
 - Reset de contraseña: `password.reset_request`, `password.reset_code` y `password.changed` también envían correo (`channel: 'email'`) al correo del usuario, además del WhatsApp. El envío es best-effort: si el usuario no tiene correo, se omite sin error.
 - Bienvenida: `account.welcome` se envía al correo del alta en `POST /api/riders` y `POST /api/businesses` (`src/lib/notifications/account-welcome.ts`), sin bloquear la respuesta.
 - Requiere que la migración `src/sql/2026-10-31_email_notification_templates.sql` esté aplicada en Supabase. No se aplicó desde código.
-- Riesgos pendientes: sin límite de tasa ni idempotencia en el envío de bienvenida (alta pública); los reintentos del wizard pueden duplicar el correo. Los envíos de correo se esperan con tiempo límite de 8 s (`src/lib/mail/send-with-timeout.ts`); si fallan o expiran, sólo se registra la plantilla y el error, sin destinatario, y el alta o el flujo de reset continúan. La operación subyacente no se cancela al expirar, así que el registro en `notification_logs` puede quedar `pending` o actualizarse después.
+- Riesgos pendientes: sin límite de tasa ni idempotencia en el envío de bienvenida (alta pública); los reintentos del wizard pueden duplicar el correo. Los envíos de correo se esperan con tiempo límite de 8 s (`src/lib/mail/send-with-timeout.ts`); si fallan o expiran, sólo se registra la plantilla y el error (sin destinatario en consola; ver registro de correos en BD abajo), y el alta o el flujo de reset continúan. La operación subyacente no se cancela al expirar, así que el registro en `notification_logs` puede quedar `pending` o actualizarse después.
+
+## Registro de correos en notification_logs (2026-12-10)
+
+- `sendNotification` (`src/lib/notifications/notification-service.ts`) ahora registra también los correos (`channel = 'email'`, `status` pending -> sent | failed) para poder diagnosticar entregas.
+- Se guarda: `template_key`, `template_id`, `audience`, `provider`, `rendered_subject` y `recipient` enmascarado (`j***@gmail.com`, helper `maskEmail` en `src/lib/notifications/redact.ts`). `provider_response` sólo lleva `messageId` y `rejectedCount`. `error_message` pasa por `redactEmailAddresses` (los errores SMTP suelen incluir la dirección).
+- Se omite: `variables` (`{}`) y `rendered_body` (texto fijo "(omitido: puede contener enlace o código de acceso)"), porque traen enlaces de reset o códigos. Los asuntos de las plantillas actuales sólo usan `{{user.name}}` y `{{app.name}}`; si se agregan asuntos con enlaces o códigos habría que revisarlo.
+- Si el INSERT del log de correo falla, el correo se envía igual (sólo `console.error` sin datos personales). En WhatsApp se conserva el comportamiento (lanza). Con el timeout de 8 s la fila puede quedar `pending`.
+- WhatsApp no cambia. Sin cambios de esquema: `notification_logs_channel_check` ya admite `email`. Pruebas: `tests/unit/notifications/redact.test.ts`.
 
 ## Seguridad del registro de repartidores (2026-10-30)
 

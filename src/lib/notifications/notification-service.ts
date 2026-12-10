@@ -3,11 +3,14 @@ import { sendEvolutionTextMessage } from '@/lib/evolution';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { renderBrandedEmail } from '@/lib/mail/email-layout';
 import { sendEmail } from '@/lib/mail/mailer';
+import { maskEmail, redactEmailAddresses } from './redact';
 import {
   extractNotificationVariables,
   findMissingVariables,
   renderTemplate,
 } from './template-renderer';
+
+const EMAIL_BODY_OMITTED = '(omitido: puede contener enlace o código de acceso)';
 
 export type SendNotificationInput = {
   templateId?: string;
@@ -68,31 +71,33 @@ export async function sendNotification(input: SendNotificationInput) {
     : null;
   const renderedBody = renderTemplate(activeTemplate.body, mergedVariables);
 
-  // Los correos no se registran: el texto puede contener enlaces o códigos de acceso.
-  const logsEnabled = activeTemplate.channel !== 'email';
+  // Correo: se registra sin datos sensibles (destinatario enmascarado, sin variables ni cuerpo),
+  // porque el texto puede contener enlaces o códigos de acceso.
+  const isEmail = activeTemplate.channel === 'email';
   let logId: string | null = null;
 
-  if (logsEnabled) {
-    const { data: log, error: logError } = await supabase
-      .from('notification_logs')
-      .insert({
-        template_key: activeTemplate.template_key,
-        template_id: activeTemplate.id,
-        channel: activeTemplate.channel,
-        audience: activeTemplate.audience,
-        recipient: input.recipient,
-        variables: mergedVariables,
-        rendered_subject: renderedSubject,
-        rendered_body: renderedBody,
-        status: 'pending',
-        provider: activeTemplate.channel === 'whatsapp' ? 'evolution' : activeTemplate.channel,
-      })
-      .select()
-      .single();
+  const { data: log, error: logError } = await supabase
+    .from('notification_logs')
+    .insert({
+      template_key: activeTemplate.template_key,
+      template_id: activeTemplate.id,
+      channel: activeTemplate.channel,
+      audience: activeTemplate.audience,
+      recipient: isEmail ? maskEmail(input.recipient) : input.recipient,
+      variables: isEmail ? {} : mergedVariables,
+      rendered_subject: renderedSubject,
+      rendered_body: isEmail ? EMAIL_BODY_OMITTED : renderedBody,
+      status: 'pending',
+      provider: activeTemplate.channel === 'whatsapp' ? 'evolution' : activeTemplate.channel,
+    })
+    .select()
+    .single();
 
-    if (logError) {
-      throw logError;
-    }
+  if (logError || !log) {
+    if (!isEmail) throw logError ?? new Error('No se pudo registrar la notificación.');
+    // El log de correo es best-effort: no debe impedir el envío.
+    console.error('No se pudo registrar el log de correo:', activeTemplate.template_key);
+  } else {
     logId = log.id;
   }
 
@@ -172,7 +177,7 @@ export async function sendNotification(input: SendNotificationInput) {
         .from('notification_logs')
         .update({
           status: 'failed',
-          error_message: message,
+          error_message: activeTemplate.channel === 'email' ? redactEmailAddresses(message) : message,
         })
         .eq('id', logId);
     }
