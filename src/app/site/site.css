@@ -114,7 +114,7 @@
 .site-closing { display: flex; align-items: center; justify-content: space-between; gap: 25px; padding-block: 32px 45px; }
 .site-closing h2 { margin-bottom: 0; }
 .site-footer { border-top: 1px solid var(--site-line); padding-top: 30px; }
-.site-footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; padding-bottom: 25px; }
+.site-footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 40px; padding-bottom: 25px; }
 .site-footer-grid > div > p { max-width: 350px; margin: 13px 0 0; color: var(--site-muted); font-size: 14px; line-height: 1.6; }
 .site-footer-grid nav { display: flex; flex-direction: column; align-items: start; gap: 9px; font-size: 14px; }
 .site-footer-grid nav h2 { margin: 0 0 4px; font-size: 15px; }
@@ -259,3 +259,23 @@
 @media (prefers-reduced-motion: reduce) {
   .hid-site *, .hid-site *::before, .hid-site *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Términos y Condiciones */
+.site-legal { padding-block: 40px 72px; }
+.site-legal-inner { max-width: 820px; margin-inline: auto; }
+.site-legal h1 { margin: 0 0 8px; font-size: clamp(30px, 5vw, 42px); line-height: 1.15; letter-spacing: -1px; }
+.site-legal h2 { margin: 40px 0 12px; font-size: 26px; line-height: 1.25; scroll-margin-top: 110px; }
+.site-legal h3 { margin: 28px 0 8px; font-size: 19px; scroll-margin-top: 110px; }
+.site-legal p, .site-legal li { color: #2f4358; font-size: 16.5px; line-height: 1.75; }
+.site-legal p { margin: 0 0 12px; }
+.site-legal ul, .site-legal ol { margin: 0 0 14px; padding-left: 24px; }
+.site-legal li { margin-bottom: 6px; }
+.site-legal a { color: var(--site-blue); text-decoration: underline; text-underline-offset: 3px; }
+.site-legal-meta { color: var(--site-muted); font-size: 14px; }
+.site-legal-toc { margin: 24px 0 8px; padding: 20px 24px; border: 1px solid var(--site-line); border-radius: 10px; background: #f6f9fc; }
+.site-legal-toc h2 { margin: 0 0 10px; font-size: 18px; }
+.site-legal-toc ol { margin: 0; }
+.site-legal-toc ol ol { margin-top: 6px; }
+.site-legal-toc li { font-size: 15px; margin-bottom: 4px; }
+.site-legal section[id], .site-legal [id] { scroll-margin-top: 110px; }
+@media (max-width: 760px) { .site-legal h2 { scroll-margin-top: 90px; } .site-legal p, .site-legal li { font-size: 16px; } }

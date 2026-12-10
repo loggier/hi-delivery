@@ -208,6 +208,9 @@ export const submitBusinessSchema = z.object({
   owner_ine_front_url: imageFileSchema("El frente del INE es requerido.").optional(),
   owner_ine_back_url: imageFileSchema("El reverso del INE es requerido.").optional(),
   tax_situation_proof_url: fileSchema("La constancia de situación fiscal es requerida.").optional(),
+  accepted_terms: z.literal(true, {
+    errorMap: () => ({ message: "Debes aceptar los Términos y Condiciones para enviar tu solicitud." }),
+  }),
 });
 
 
